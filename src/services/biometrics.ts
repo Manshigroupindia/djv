@@ -1,4 +1,5 @@
 import { auth } from '@/lib/firebase';
+import { parseApiResponse } from '@/services/apiResponse';
 import { getApiUrl } from '@/services/cloudinary';
 import type {
   ChallengeVerificationTelemetry,
@@ -228,15 +229,18 @@ export async function enrollDirectorFaceDescriptors(params: {
         avgQuality: params.avgQuality,
       }),
     });
-    const data = (await res.json()) as BiometricResult & { error?: string };
-    if (!res.ok) {
+    const parsed = await parseApiResponse<BiometricResult & { error?: string }>(
+      res,
+      'Face enrollment failed.'
+    );
+    if (!parsed.ok || !parsed.data) {
       return {
         verified: false,
         status: 'error',
-        message: data.error || data.message || 'Face enrollment failed.',
+        message: parsed.errorMessage || 'Face enrollment failed.',
       };
     }
-    return data;
+    return parsed.data;
   } catch (err) {
     return {
       verified: false,
@@ -265,11 +269,13 @@ export async function fetchBiometricChallenge(
     },
     body: JSON.stringify({ action: 'challenge' }),
   });
-  const data = (await res.json()) as BiometricChallengeResponse & { error?: string; message?: string };
-  if (!res.ok) {
-    throw new Error(data.error || data.message || 'Unable to start face verification challenge.');
+  const parsed = await parseApiResponse<
+    BiometricChallengeResponse & { error?: string; message?: string }
+  >(res, 'Unable to start face verification challenge.');
+  if (!parsed.ok || !parsed.data) {
+    throw new Error(parsed.errorMessage || 'Unable to start face verification challenge.');
   }
-  return data;
+  return parsed.data;
 }
 
 /**
@@ -306,17 +312,20 @@ export async function verifyDirectorFaceDescriptors(params: {
         telemetry: params.telemetry,
       }),
     });
-    const data = (await res.json()) as BiometricResult & { error?: string };
-    if (!res.ok && !data.status) {
+    const parsed = await parseApiResponse<BiometricResult & { error?: string }>(
+      res,
+      'Face verification failed.'
+    );
+    if (!parsed.data || (!parsed.ok && !parsed.data.status)) {
       return {
         verified: false,
         status: 'error',
-        message: data.error || data.message || 'Face verification failed.',
+        message: parsed.errorMessage || 'Face verification failed.',
       };
     }
     return {
-      ...data,
-      message: data.message || data.error || 'Face verification completed.',
+      ...parsed.data,
+      message: parsed.data.message || parsed.data.error || 'Face verification completed.',
     };
   } catch (err) {
     return {
@@ -348,15 +357,18 @@ export async function resetDirectorFaceTemplate(params?: {
       headers,
       body: JSON.stringify({ action: 'reset' }),
     });
-    const data = (await res.json()) as BiometricResult & { error?: string };
-    if (!res.ok) {
+    const parsed = await parseApiResponse<BiometricResult & { error?: string }>(
+      res,
+      'Unable to reset face template.'
+    );
+    if (!parsed.ok || !parsed.data) {
       return {
         verified: false,
         status: 'error',
-        message: data.error || data.message || 'Unable to reset face template.',
+        message: parsed.errorMessage || 'Unable to reset face template.',
       };
     }
-    return data;
+    return parsed.data;
   } catch (err) {
     return {
       verified: false,
@@ -400,11 +412,14 @@ export async function triggerThreatCaptureIfPermitted(params: {
         reason: params.reason,
       }),
     });
-    if (!res.ok) return { captured: false, threatImageRef: null };
-    const data = (await res.json()) as { captured?: boolean; threatImageRef?: string };
+    const parsed = await parseApiResponse<{ captured?: boolean; threatImageRef?: string }>(
+      res,
+      'Threat capture failed.'
+    );
+    if (!parsed.ok || !parsed.data) return { captured: false, threatImageRef: null };
     return {
-      captured: Boolean(data.captured && data.threatImageRef),
-      threatImageRef: data.threatImageRef ?? null,
+      captured: Boolean(parsed.data.captured && parsed.data.threatImageRef),
+      threatImageRef: parsed.data.threatImageRef ?? null,
     };
   } catch {
     return { captured: false, threatImageRef: null };

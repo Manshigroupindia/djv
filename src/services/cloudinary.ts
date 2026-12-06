@@ -1,4 +1,5 @@
 import { auth, SECURITY_API_BASE_URL } from '@/lib/firebase';
+import { parseApiResponse, readJsonOrThrow } from '@/services/apiResponse';
 import type {
   CloudinaryAccountKey,
   CloudinaryAccountStatus,
@@ -274,28 +275,18 @@ async function getDirectorIdToken(): Promise<string> {
 }
 
 async function parseErrorResponse(res: Response, fallback: string): Promise<string> {
-  try {
-    const contentType = res.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) {
-      const json = (await res.json()) as { error?: string };
-      if (json.error) return json.error;
-    } else {
-      const text = await res.text();
-      if (text) return text;
-    }
-  } catch {
-    // Ignore parse failure
-  }
-  return fallback;
+  const parsed = await parseApiResponse<Record<string, unknown>>(res, fallback);
+  return parsed.errorMessage || fallback;
 }
 
 export async function fetchCloudinaryHealth(): Promise<CloudinaryHealthResponse | null> {
   try {
     const res = await fetch(getApiUrl('/api/cloudinary/health'));
-    if (!res.ok) return null;
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) return null;
-    return (await res.json()) as CloudinaryHealthResponse;
+    const parsed = await parseApiResponse<CloudinaryHealthResponse>(
+      res,
+      'Backend health check failed.'
+    );
+    return parsed.ok ? parsed.data : null;
   } catch {
     return null;
   }
@@ -334,15 +325,10 @@ async function requestServerUploadSignature(params: {
     }),
   });
 
-  if (!response.ok) {
-    const msg = await parseErrorResponse(
-      response,
-      'Failed to obtain server-side Cloudinary upload signature.'
-    );
-    throw new Error(msg);
-  }
-
-  return (await response.json()) as SignedUploadParams;
+  return readJsonOrThrow<SignedUploadParams>(
+    response,
+    'Failed to obtain server-side Cloudinary upload signature.'
+  );
 }
 
 async function performCloudinarySignedUpload(params: {
@@ -534,15 +520,10 @@ async function performCloudinarySignedUpload(params: {
       }),
     });
 
-    if (!registerRes.ok) {
-      const msg = await parseErrorResponse(
-        registerRes,
-        'Failed to register uploaded asset in Firestore.'
-      );
-      throw new Error(msg);
-    }
-
-    const registered = (await registerRes.json()) as MediaItem;
+    const registered = await readJsonOrThrow<MediaItem>(
+      registerRes,
+      'Failed to register uploaded asset in Firestore.'
+    );
     emit({
       loadedBytes: file.size,
       totalBytes: file.size,
@@ -649,11 +630,10 @@ export async function fetchPrivateFolderMedia(
     getApiUrl(`/api/private/media?folderId=${encodeURIComponent(folderId)}`),
     { headers }
   );
-  if (!res.ok) {
-    const msg = await parseErrorResponse(res, 'Unable to load private folder media.');
-    throw new Error(msg);
-  }
-  const data = (await res.json()) as { items: MediaItem[] };
+  const data = await readJsonOrThrow<{ items: MediaItem[] }>(
+    res,
+    'Unable to load private folder media.'
+  );
   return data.items;
 }
 
@@ -668,13 +648,14 @@ export async function fetchPrivateMediaSummary(): Promise<{
         Authorization: `Bearer ${token}`,
       },
     });
-    if (!res.ok) {
-      return { privatePhotosCount: 0, privateVideosCount: 0 };
-    }
-    return (await res.json()) as {
+    const parsed = await parseApiResponse<{
       privatePhotosCount: number;
       privateVideosCount: number;
-    };
+    }>(res, 'Unable to load private media summary.');
+    if (!parsed.ok || !parsed.data) {
+      return { privatePhotosCount: 0, privateVideosCount: 0 };
+    }
+    return parsed.data;
   } catch {
     return { privatePhotosCount: 0, privateVideosCount: 0 };
   }
@@ -710,11 +691,10 @@ export async function requestPrivateAccessUrls(
       mediaId: media.id,
     }),
   });
-  if (!res.ok) {
-    const msg = await parseErrorResponse(res, 'Unable to authorize short-lived media URL.');
-    throw new Error(msg);
-  }
-  return (await res.json()) as PrivateAccessUrls;
+  return readJsonOrThrow<PrivateAccessUrls>(
+    res,
+    'Unable to authorize short-lived media URL.'
+  );
 }
 
 export async function deleteMediaAsset(
@@ -754,11 +734,10 @@ export async function refreshCloudinaryUsageFromServer(): Promise<CloudinaryAcco
       Authorization: `Bearer ${token}`,
     },
   });
-  if (!res.ok) {
-    const msg = await parseErrorResponse(res, 'Failed to retrieve Cloudinary Admin API usage.');
-    throw new Error(msg);
-  }
-  const payload = (await res.json()) as { accounts: CloudinaryAccountStatus[] };
+  const payload = await readJsonOrThrow<{ accounts: CloudinaryAccountStatus[] }>(
+    res,
+    'Failed to retrieve Cloudinary Admin API usage.'
+  );
   return payload.accounts;
 }
 

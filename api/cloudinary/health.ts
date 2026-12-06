@@ -8,10 +8,11 @@ import {
   maskApiKey,
   type CloudinaryAccountKey,
 } from '../_lib/cloudinaryAccounts.js';
-import { assertGetMethod } from '../_lib/http.js';
+import { assertGetMethod, sendErrorResponse, sendJson } from '../_lib/http.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (!assertGetMethod(req.method, res)) return;
+  try {
+    if (!assertGetMethod(req.method, res)) return;
 
   const accounts = getServerCloudinaryAccounts();
   const firebaseAdminConfigured = isFirebaseAdminConfigured();
@@ -69,7 +70,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       summary.private_videos.hasApiSecret
   );
 
-  res.status(200).json({
+  sendJson(res, 200, {
     ok: true,
     timestamp: new Date().toISOString(),
     firebaseAdminConfigured,
@@ -80,4 +81,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     allAccountsConfigured: firebaseAdminConfigured && directorUidConfigured && allSecretsPresent,
     accounts: summary,
   });
+  } catch (err) {
+    sendErrorResponse(res, err);
+  }
 }

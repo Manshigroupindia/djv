@@ -793,4 +793,56 @@ describe('Backend Vault Session, PIN, Biometric & Access Control', () => {
     expect(pinRecover.state.statusCode).toBe(200);
     expect((pinRecover.state.body as { status: string }).status).toBe('recovered');
   });
+
+  it('handles non-JSON Vercel error bodies gracefully and emits valid JSON without Express helpers', async () => {
+    const { parseApiResponse } = await import('../src/services/apiResponse.js');
+    const nonJsonRes = new Response(
+      'A server error has occurred\n\nFUNCTION_INVOCATION_FAILED\n\nbom1::dqkk6-1796530186475-97063236286b',
+      { status: 500, headers: { 'content-type': 'text/plain' } }
+    );
+    const parsed = await parseApiResponse(nonJsonRes, 'Security error');
+    expect(parsed.ok).toBe(false);
+    expect(parsed.data).toBeNull();
+    expect(parsed.errorMessage).toContain('FUNCTION_INVOCATION_FAILED');
+    expect(parsed.errorMessage).toContain('HTTP 500');
+
+    process.env.VAULT_SESSION_SECRET = '';
+    vi.doMock('../api/_lib/firebaseAdmin.js', async () => {
+      const actual = await vi.importActual<typeof import('../api/_lib/firebaseAdmin.js')>(
+        '../api/_lib/firebaseAdmin.js'
+      );
+      return {
+        ...actual,
+        verifyDirectorRequest: vi.fn().mockResolvedValue({ uid: 'director_uid_123', email: 'd@j.in' }),
+      };
+    });
+
+    const { default: pinHandler } = await import('../api/security/pin.js');
+    const rawHeaders: Record<string, string> = {};
+    let endedBody = '';
+    const rawRes = {
+      statusCode: 200,
+      headersSent: false,
+      writableEnded: false,
+      setHeader(k: string, v: string) {
+        rawHeaders[k.toLowerCase()] = v;
+      },
+      end(chunk?: string) {
+        endedBody = chunk || '';
+        this.writableEnded = true;
+      },
+    } as unknown as VercelResponse;
+
+    await pinHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer director_token' },
+        body: JSON.stringify({ action: 'verify', pin: '1234' }),
+      } as unknown as VercelRequest,
+      rawRes
+    );
+    expect(rawRes.statusCode).toBe(503);
+    expect(rawHeaders['content-type']).toContain('application/json');
+    expect(JSON.parse(endedBody).code).toBe('VAULT_SESSION_SECRET_MISSING');
+  });
 });

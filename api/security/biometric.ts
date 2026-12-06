@@ -12,7 +12,11 @@ import {
   type EncryptedDescriptorBlob,
 } from '../_lib/biometricCrypto.js';
 import { getAdminDb, HttpError, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
-import { assertPostMethod, sendErrorResponse } from '../_lib/http.js';
+import {
+  assertPostMethod,
+  parseRequestBody,
+  sendErrorResponse,
+} from '../_lib/http.js';
 import {
   assertEpochCurrent,
   bumpVaultSessionEpoch,
@@ -25,7 +29,7 @@ import {
   verifyVaultSessionHeader,
 } from '../_lib/vaultSession.js';
 
-interface BiometricRequestBody {
+type BiometricRequestBody = {
   action?: unknown;
   descriptors?: unknown;
   poses?: unknown;
@@ -33,7 +37,7 @@ interface BiometricRequestBody {
   challengeToken?: unknown;
   telemetry?: unknown;
   frameBase64?: unknown;
-}
+};
 
 interface ChallengeTelemetryPayload {
   completedChallenges?: unknown;
@@ -91,11 +95,10 @@ async function authorizeSensitiveCredentialChange(params: {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (!assertPostMethod(req.method, res)) return;
-
   try {
+    if (!assertPostMethod(req.method, res)) return;
     const session = await verifyDirectorRequest(req);
-    const body = (req.body || {}) as BiometricRequestBody;
+    const body = parseRequestBody<BiometricRequestBody>(req);
     const action = body.action;
 
     if (

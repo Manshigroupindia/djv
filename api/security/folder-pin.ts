@@ -9,25 +9,29 @@ import {
   verifyPinScrypt,
   verifyVaultSessionHeader,
 } from '../_lib/vaultSession.js';
-import { assertPostMethod, sendErrorResponse } from '../_lib/http.js';
+import {
+  assertPostMethod,
+  parseRequestBody,
+  sendErrorResponse,
+  sendJson,
+} from '../_lib/http.js';
 
-interface FolderPinBody {
+type FolderPinBody = {
   action?: unknown;
   folderId?: unknown;
   pin?: unknown;
-}
+};
 
 const MAX_ATTEMPTS = 3;
 const LOCK_DURATION_MS = 5 * 60 * 1000;
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (!assertPostMethod(req.method, res)) return;
-
   try {
+    if (!assertPostMethod(req.method, res)) return;
     const session = await verifyDirectorRequest(req);
     const vaultPayload = verifyVaultSessionHeader(req, session.uid);
 
-    const body = (req.body || {}) as FolderPinBody;
+    const body = parseRequestBody<FolderPinBody>(req);
     const action = body.action;
     const folderId = typeof body.folderId === 'string' ? body.folderId.trim() : '';
     const pin = typeof body.pin === 'string' ? body.pin : '';
@@ -72,7 +76,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       });
 
       const folderToken = issueFolderAccessToken(session.uid, folderId, 1800, epoch);
-      res.status(200).json({
+      sendJson(res, 200, {
         ok: true,
         status: 'verified',
         folderToken,
@@ -173,7 +177,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
           userAgent: req.headers['user-agent'] || null,
         });
 
-        res.status(result.status === 'locked' ? 423 : 401).json({
+        sendJson(res, result.status === 'locked' ? 423 : 401, {
           ok: false,
           status: result.status,
           remainingAttempts: result.remainingAttempts,
@@ -187,7 +191,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       }
 
       const folderToken = issueFolderAccessToken(session.uid, folderId, 1800, epoch);
-      res.status(200).json({
+      sendJson(res, 200, {
         ok: true,
         status: 'verified',
         folderToken,

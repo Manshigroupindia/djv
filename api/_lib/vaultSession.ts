@@ -298,8 +298,15 @@ export function hashPinScrypt(pin: string): { salt: string; hash: string; algori
 }
 
 export function verifyPinScrypt(pin: string, salt: string, expectedHashHex: string): boolean {
-  const derived = crypto.scryptSync(pin, salt, 64, { N: 16384, r: 8, p: 1 });
-  const expected = Buffer.from(expectedHashHex, 'hex');
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
+  if (!salt || !expectedHashHex || expectedHashHex.length % 2 !== 0 || !/^[a-f0-9]+$/i.test(expectedHashHex)) {
+    return false;
+  }
+  try {
+    const derived = crypto.scryptSync(pin, salt, 64, { N: 16384, r: 8, p: 1 });
+    const expected = Buffer.from(expectedHashHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
 }

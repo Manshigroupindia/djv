@@ -389,11 +389,21 @@ export async function fetchCloudinaryAccountUsage(
 }> {
   assertAccountHasSecret(account);
 
-  const raw = (await cloudinary.api.usage({
-    cloud_name: account.cloudName,
-    api_key: account.apiKey,
-    api_secret: account.apiSecret,
-  })) as {
+  const authHeader = `Basic ${Buffer.from(`${account.apiKey}:${account.apiSecret}`, 'utf8').toString('base64')}`;
+  const usageUrl = `https://api.cloudinary.com/v1_1/${encodeURIComponent(account.cloudName)}/usage`;
+
+  const response = await fetch(usageUrl, {
+    method: 'GET',
+    headers: {
+      Authorization: authHeader,
+      Accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(5500),
+  });
+
+  const text = await response.text();
+  let raw: {
+    error?: { message?: string };
     plan?: string;
     last_updated?: string;
     storage?: { usage?: number; limit?: number };
@@ -401,6 +411,19 @@ export async function fetchCloudinaryAccountUsage(
     credits?: { usage?: number; limit?: number };
     objects?: { usage?: number };
   };
+  try {
+    raw = JSON.parse(text) as typeof raw;
+  } catch {
+    throw new Error(
+      `Cloudinary Admin API returned non-JSON response (${response.status}).`
+    );
+  }
+
+  if (!response.ok || raw.error) {
+    throw new Error(
+      raw.error?.message || `Cloudinary Admin API usage request failed (${response.status}).`
+    );
+  }
 
   const storageUsedBytes =
     typeof raw.storage?.usage === 'number' ? raw.storage.usage : null;

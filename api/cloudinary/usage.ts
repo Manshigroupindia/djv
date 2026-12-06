@@ -7,12 +7,22 @@ import {
   maskApiKey,
   type CloudinaryAccountKey,
 } from '../_lib/cloudinaryAccounts.js';
-import { assertGetMethod, sendErrorResponse } from '../_lib/http.js';
+import { assertGetMethod, sendErrorResponse, sendJson } from '../_lib/http.js';
+
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (err && typeof err === 'object' && 'error' in err) {
+    const inner = (err as { error?: { message?: unknown } }).error;
+    if (inner && typeof inner.message === 'string' && inner.message) {
+      return inner.message;
+    }
+  }
+  return 'Failed to retrieve Cloudinary Admin API usage.';
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (!assertGetMethod(req.method, res)) return;
-
   try {
+    if (!assertGetMethod(req.method, res)) return;
     await verifyDirectorRequest(req);
 
     const accounts = getServerCloudinaryAccounts();
@@ -121,16 +131,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
             monthlyCreditsLimit: null,
             objectsCount: null,
             lastUpdated: null,
-            error:
-              err instanceof Error
-                ? err.message
-                : 'Failed to retrieve Cloudinary Admin API usage.',
+            error: extractErrorMessage(err),
           };
         }
       })
     );
 
-    res.status(200).json({ accounts: results });
+    sendJson(res, 200, { accounts: results });
   } catch (err) {
     sendErrorResponse(res, err);
   }

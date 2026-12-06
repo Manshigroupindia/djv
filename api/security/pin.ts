@@ -4,17 +4,23 @@ import { getAdminDb, HttpError, verifyDirectorRequest } from '../_lib/firebaseAd
 import {
   bumpVaultSessionEpoch,
   getVaultSessionEpoch,
+  getVaultSessionSecret,
   hashPinScrypt,
   issuePinProofToken,
   verifyPinScrypt,
 } from '../_lib/vaultSession.js';
-import { assertPostMethod, sendErrorResponse } from '../_lib/http.js';
+import {
+  assertPostMethod,
+  parseRequestBody,
+  sendErrorResponse,
+  sendJson,
+} from '../_lib/http.js';
 
-interface PinRequestBody {
+type PinRequestBody = {
   action?: unknown;
   pin?: unknown;
   currentPin?: unknown;
-}
+};
 
 const VAULT_PIN_SECRET_DOC = 'vaultPin';
 const SECURITY_SETTINGS_DOC = 'vaultSecurity';
@@ -29,11 +35,11 @@ function isRecentAuthTime(authTimeSeconds: unknown): boolean {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (!assertPostMethod(req.method, res)) return;
-
   try {
+    if (!assertPostMethod(req.method, res)) return;
     const session = await verifyDirectorRequest(req);
-    const body = (req.body || {}) as PinRequestBody;
+    getVaultSessionSecret();
+    const body = parseRequestBody<PinRequestBody>(req);
     const action = body.action;
     const pin = typeof body.pin === 'string' ? body.pin : '';
 
@@ -68,7 +74,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         pinHashAlgorithm: algorithm,
       });
       const pinToken = issuePinProofToken(session.uid, 600, epoch);
-      res.status(200).json({
+      sendJson(res, 200, {
         ok: true,
         status: 'verified',
         pinToken,
@@ -106,7 +112,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
           cameraCaptured: false,
           userAgent: req.headers['user-agent'] || null,
         });
-        res.status(401).json({
+        res.statusCode = 401;
+        sendJson(res, 401, {
           ok: false,
           status: 'invalid',
           message: 'Current Vault PIN is incorrect.',
@@ -127,7 +134,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         pinHashAlgorithm: algorithm,
       });
 
-      res.status(200).json({
+      sendJson(res, 200, {
         ok: true,
         status: 'changed',
         sessionInvalidated: true,
@@ -158,7 +165,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         pinHashAlgorithm: algorithm,
       });
 
-      res.status(200).json({
+      sendJson(res, 200, {
         ok: true,
         status: 'recovered',
         sessionInvalidated: true,
@@ -188,7 +195,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
           cameraCaptured: false,
           userAgent: req.headers['user-agent'] || null,
         });
-        res.status(401).json({
+        sendJson(res, 401, {
           ok: false,
           status: 'invalid',
           message: 'Incorrect Private Vault PIN.',
@@ -206,7 +213,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         { merge: true }
       );
 
-      res.status(200).json({
+      sendJson(res, 200, {
         ok: true,
         status: 'verified',
         pinToken,

@@ -1,6 +1,7 @@
 import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { toMillis } from '@/lib/firestore';
+import { parseApiResponse } from '@/services/apiResponse';
 import { getApiUrl } from '@/services/cloudinary';
 import type { PrivateFolder } from '@/types';
 
@@ -47,7 +48,7 @@ async function getIdToken(): Promise<string> {
   return user.getIdToken();
 }
 
-async function postJson<T>(
+async function postJson<T extends { ok?: boolean; status?: string; message?: string; error?: string }>(
   path: string,
   body: Record<string, unknown>,
   extraHeaders: Record<string, string> = {}
@@ -62,8 +63,19 @@ async function postJson<T>(
     },
     body: JSON.stringify(body),
   });
-  const data = (await res.json()) as T;
-  return { statusCode: res.status, data };
+  const parsed = await parseApiResponse<T>(res, 'Security service returned an invalid response.');
+  if (parsed.data === null) {
+    return {
+      statusCode: parsed.statusCode,
+      data: {
+        ok: false,
+        status: 'error',
+        error: parsed.errorMessage || 'Security service request failed.',
+        message: parsed.errorMessage || 'Security service request failed.',
+      } as T,
+    };
+  }
+  return { statusCode: parsed.statusCode, data: parsed.data };
 }
 
 export async function setupVaultPin(

@@ -142,9 +142,18 @@ function getOrInitAdminApp(): App {
       'FIREBASE_ADMIN_NOT_CONFIGURED'
     );
   }
-  return initializeApp({
-    credential: cert(serviceAccount),
-  });
+  try {
+    const app = initializeApp({
+      credential: cert(serviceAccount),
+    });
+    return app;
+  } catch {
+    throw new HttpError(
+      503,
+      'Firebase Admin SDK credentials on the server are invalid or malformed.',
+      'FIREBASE_ADMIN_INVALID'
+    );
+  }
 }
 
 export function getAdminAuth(): Auth {
