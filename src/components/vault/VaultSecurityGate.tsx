@@ -116,8 +116,15 @@ export function VaultSecurityGate() {
       setBiometricStatusMsg(res.message);
       setLivePrompt(null);
       if (res.status === 'enrolled') {
+        if (res.sessionInvalidated) {
+          setPinVerified(false);
+          setPinToken(null);
+          setVaultSessionToken(null);
+          setPin('');
+          setConfirmPin('');
+        }
         await refreshSecuritySettings();
-        toast.success('Encrypted browser face descriptor template saved.');
+        toast.success('Encrypted browser face descriptor template saved. Verify PIN and face to unlock.');
       } else {
         toast.error(res.message);
       }
