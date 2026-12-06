@@ -1,0 +1,39 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build
+dist
+dist-ssr
+*.local
+
+# Environment files (exclude all real env files, keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Server secrets & service accounts
+serviceAccountKey*.json
+*firebase-adminsdk*.json
+deven-jha-gallery-firebase-adminsdk*
+*.pem
+
+# Vercel local cache
+.vercel
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

@@ -1,0 +1,44 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { HttpError, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
+import { assertPostMethod, sendErrorResponse } from '../_lib/http.js';
+import { handlePrivateUploadSignature } from '../_lib/privateVault.js';
+import { handlePublicUploadSignature } from '../_lib/publicGallery.js';
+
+interface UploadSignatureBody {
+  visibility?: unknown;
+  mediaType?: unknown;
+  accountKey?: unknown;
+  folderId?: unknown;
+  fileName?: unknown;
+  fileSize?: unknown;
+  mimeType?: unknown;
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+  if (!assertPostMethod(req.method, res)) return;
+
+  try {
+    const session = await verifyDirectorRequest(req);
+    const body = (req.body || {}) as UploadSignatureBody;
+
+    if (body.visibility === 'public') {
+      const result = await handlePublicUploadSignature(body);
+      res.status(200).json(result);
+      return;
+    }
+
+    if (body.visibility === 'private') {
+      const result = await handlePrivateUploadSignature({
+        req,
+        uid: session.uid,
+        body,
+      });
+      res.status(200).json(result);
+      return;
+    }
+
+    throw new HttpError(400, 'Invalid visibility section. Expected "private" or "public".');
+  } catch (err) {
+    sendErrorResponse(res, err);
+  }
+}

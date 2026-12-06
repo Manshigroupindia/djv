@@ -1,0 +1,273 @@
+  rules_version = '2';
+
+  service cloud.firestore {
+    match /databases/{database}/documents {
+
+      // =========================================================================
+      // CENTRALIZED DIRECTOR AUTHORIZATION CONFIGURATION
+      // Director Deven Jha's exact Firebase Authentication UID from
+      // Firebase Console -> Authentication -> Users.
+      // Fails closed if placeholder value is ever present.
+      // =========================================================================
+      function directorUid() {
+        return 'dFWeyJcbRVg2tEj5QrumZUBdgL82';
+      }
+
+      function isDirectorConfigured() {
+        return directorUid() != 'REPLACE_WITH_DIRECTOR_UID' && directorUid().size() > 0;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isDirector() {
+        return isDirectorConfigured()
+          && isSignedIn()
+          && request.auth.uid == directorUid();
+      }
+
+      function isUnlockedFolder(folderData) {
+        return folderData.lockUntil == null || folderData.lockUntil <= request.time;
+      }
+
+      // Default deny across all unspecified collections and paths
+      match /{document=**} {
+        allow read, write: if false;
+      }
+
+      // -------------------------------------------------------------------------
+      // Director Profile Record (Director UID only, strict schema)
+      // -------------------------------------------------------------------------
+      match /director/{uid} {
+        allow read: if isDirector() && uid == directorUid();
+        allow create: if isDirector()
+          && uid == directorUid()
+          && request.resource.data.keys().hasOnly([
+            'uid',
+            'displayName',
+            'email',
+            'role',
+            'lastLoginAt',
+            'createdAt'
+          ])
+          && request.resource.data.uid == directorUid()
+          && request.resource.data.role == 'director'
+          && request.resource.data.displayName is string
+          && request.resource.data.email is string
+          && request.resource.data.lastLoginAt == request.time
+          && request.resource.data.createdAt == request.time;
+        allow update: if isDirector()
+          && uid == directorUid()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'email',
+            'lastLoginAt'
+          ])
+          && request.resource.data.email is string
+          && request.resource.data.lastLoginAt == request.time;
+        allow delete: if false;
+      }
+
+      // -------------------------------------------------------------------------
+      // Security Settings (Single doc: vaultSecurity)
+      // Clients may only update camera/threat preferences.
+      // Server Admin SDK exclusively writes pinConfigured, biometricEnrolled,
+      // biometricProvider, and pinHashAlgorithm.
+      // -------------------------------------------------------------------------
+      match /securitySettings/vaultSecurity {
+        allow read: if isDirector();
+        allow create: if isDirector()
+          && request.resource.data.keys().hasOnly([
+            'requireCameraPermission',
+            'threatCaptureOnLockout',
+            'updatedAt'
+          ])
+          && request.resource.data.requireCameraPermission is bool
+          && request.resource.data.threatCaptureOnLockout is bool
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isDirector()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'requireCameraPermission',
+            'threatCaptureOnLockout',
+            'updatedAt'
+          ])
+          && request.resource.data.requireCameraPermission is bool
+          && request.resource.data.threatCaptureOnLockout is bool
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      // -------------------------------------------------------------------------
+      // Private Folders
+      // Clients can create unlocked non-PIN folders, rename unlocked folders,
+      // and delete unlocked folders.
+      // Setting hasPin=true, pinHash, lockUntil, and failedAttempts is strictly
+      // server-side via Firebase Admin SDK.
+      // -------------------------------------------------------------------------
+      match /privateFolders/{folderId} {
+        allow read: if isDirector();
+        allow create: if isDirector()
+          && request.resource.data.keys().hasOnly([
+            'name',
+            'createdAt',
+            'updatedAt',
+            'hasPin',
+            'lockUntil',
+            'failedAttempts'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.hasPin == false
+          && request.resource.data.lockUntil == null
+          && request.resource.data.failedAttempts == 0
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isDirector()
+          && isUnlockedFolder(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name',
+            'updatedAt'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isDirector() && isUnlockedFolder(resource.data);
+      }
+
+      // -------------------------------------------------------------------------
+      // Server-Only Folder PINs, Vault PINs & Biometric Templates (Zero client access)
+      // -------------------------------------------------------------------------
+      match /folderSecrets/{secretId} {
+        allow read, write: if false;
+      }
+
+      match /biometricTemplates/{uid} {
+        allow read, write: if false;
+      }
+
+      // -------------------------------------------------------------------------
+      // Private Media Metadata (Server-mediated ONLY)
+      // Direct browser reads and writes are denied even for authenticated users.
+      // All private media reads, uploads, signed URLs, and deletions must route
+      // through authenticated backend endpoints verifying Firebase ID token,
+      // Director UID, PIN verification, and biometric session authorization.
+      // -------------------------------------------------------------------------
+      match /privateMedia/{mediaId} {
+        allow read, write: if false;
+      }
+
+      // -------------------------------------------------------------------------
+      // Public Folders (Publicly readable for share links; Director-only writes)
+      // Strictly forbids PIN/lock fields on public folders.
+      // -------------------------------------------------------------------------
+      match /publicFolders/{folderId} {
+        allow read: if true;
+        allow create: if isDirector()
+          && request.resource.data.keys().hasOnly([
+            'name',
+            'description',
+            'createdAt',
+            'updatedAt'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 500
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isDirector()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name',
+            'description',
+            'updatedAt'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 500
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isDirector();
+      }
+
+      // -------------------------------------------------------------------------
+      // Public Media Metadata
+      // Publicly readable ONLY for verified public Cloudinary assets.
+      // Writes and deletes are server-only (/api/cloudinary/register & delete)
+      // to prevent arbitrary Cloudinary IDs or cross-account URL injection.
+      // -------------------------------------------------------------------------
+      match /publicMedia/{mediaId} {
+        allow get: if resource == null
+          || (resource.data.visibility == 'public'
+            && resource.data.cloudinaryAccount in ['public_photos', 'public_videos']);
+        allow list: if resource.data.visibility == 'public'
+          && resource.data.cloudinaryAccount in ['public_photos', 'public_videos'];
+        allow write: if false;
+      }
+
+      // -------------------------------------------------------------------------
+      // Security & Threat Events (Director-only read/status/delete; server-only create)
+      // Prevents clients from fabricating server-side security events or threat refs.
+      // -------------------------------------------------------------------------
+      match /securityEvents/{eventId} {
+        allow read, delete: if isDirector();
+        allow create: if false;
+        allow update: if isDirector()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['open', 'reviewed', 'resolved'];
+      }
+
+      // -------------------------------------------------------------------------
+      // Cloudinary Account Usage Telemetry (Director read; server-only writes)
+      // Never stores API Secrets.
+      // -------------------------------------------------------------------------
+      match /cloudinaryAccounts/{accountKey} {
+        allow get: if isDirector()
+          && accountKey in ['private_photos', 'private_videos', 'public_photos', 'public_videos']
+          && (resource == null || !('apiSecret' in resource.data));
+        allow list: if false;
+        allow write: if false;
+      }
+
+      // -------------------------------------------------------------------------
+      // Application Settings (Single doc: general; explicit safe allowlist)
+      // -------------------------------------------------------------------------
+      match /applicationSettings/general {
+        allow read: if isDirector();
+        allow create: if isDirector()
+          && request.resource.data.keys().hasOnly([
+            'siteTitle',
+            'publicGalleryTitle',
+            'publicGalleryEnabled',
+            'updatedAt'
+          ])
+          && request.resource.data.siteTitle is string
+          && request.resource.data.siteTitle.size() > 0
+          && request.resource.data.siteTitle.size() <= 100
+          && request.resource.data.publicGalleryTitle is string
+          && request.resource.data.publicGalleryTitle.size() > 0
+          && request.resource.data.publicGalleryTitle.size() <= 120
+          && request.resource.data.publicGalleryEnabled is bool
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isDirector()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'siteTitle',
+            'publicGalleryTitle',
+            'publicGalleryEnabled',
+            'updatedAt'
+          ])
+          && request.resource.data.siteTitle is string
+          && request.resource.data.siteTitle.size() > 0
+          && request.resource.data.siteTitle.size() <= 100
+          && request.resource.data.publicGalleryTitle is string
+          && request.resource.data.publicGalleryTitle.size() > 0
+          && request.resource.data.publicGalleryTitle.size() <= 120
+          && request.resource.data.publicGalleryEnabled is bool
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+    }
+  }
