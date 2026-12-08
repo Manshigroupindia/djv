@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Modal } from '@/components/ui/Modal';
+import { useRegisterBusyOperation } from '@/contexts/PwaContext';
 import {
   CLOUDINARY_ACCOUNTS,
   detectMediaType,
@@ -86,6 +87,8 @@ export function UploadModal({
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [health, setHealth] = useState<CloudinaryHealthResponse | null>(null);
+
+  useRegisterBusyOperation(isProcessing);
 
   const photoAccount = resolveAccountKey(visibility, 'image');
   const videoAccount = resolveAccountKey(visibility, 'video');

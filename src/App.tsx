@@ -2,7 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
+import { PwaProvider } from '@/contexts/PwaContext';
 import { VaultSecurityProvider } from '@/contexts/VaultSecurityContext';
+import { PwaOverlay } from '@/components/pwa/PwaOverlay';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { LoginPage } from '@/pages/LoginPage';
@@ -23,6 +25,7 @@ function AppRoutes() {
   return (
     <>
       <Toaster theme={resolvedTheme} position="top-right" richColors closeButton />
+      <PwaOverlay />
       <BrowserRouter>
         <Routes>
           {/* Public authentication & shared link routes */}
@@ -61,7 +64,9 @@ export function App() {
     <ThemeProvider>
       <AuthProvider>
         <VaultSecurityProvider>
-          <AppRoutes />
+          <PwaProvider>
+            <AppRoutes />
+          </PwaProvider>
         </VaultSecurityProvider>
       </AuthProvider>
     </ThemeProvider>

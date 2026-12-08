@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useRegisterBusyOperation } from '@/contexts/PwaContext';
 import { useVaultSecurity } from '@/contexts/VaultSecurityContext';
 import {
   enrollDirectorFaceDescriptors,
@@ -61,6 +62,8 @@ export function VaultSecurityGate() {
   const [confirmPin, setConfirmPin] = useState('');
   const [pinStatusMsg, setPinStatusMsg] = useState<string | null>(null);
   const [pinProcessing, setPinProcessing] = useState(false);
+
+  useRegisterBusyOperation(pinProcessing || biometricProcessing);
 
   useEffect(() => {
     if (videoRef.current && stream) {

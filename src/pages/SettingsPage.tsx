@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { useRegisterBusyOperation } from '@/contexts/PwaContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useVaultSecurity } from '@/contexts/VaultSecurityContext';
 import { DIRECTOR_UID } from '@/lib/firebase';
@@ -83,6 +84,8 @@ export function SettingsPage() {
   const [facePrompt, setFacePrompt] = useState<string | null>(null);
   const [faceStatusMsg, setFaceStatusMsg] = useState<string | null>(null);
   const [faceBusy, setFaceBusy] = useState(false);
+
+  useRegisterBusyOperation(pinBusy || recoveryBusy || faceBusy);
 
   useEffect(() => {
     fetchCloudinaryHealth().then(setCloudinaryHealth);

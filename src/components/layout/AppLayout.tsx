@@ -79,7 +79,7 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       {/* Desktop Fixed Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-zinc-200 bg-white lg:flex dark:border-zinc-800 dark:bg-zinc-900">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-zinc-200 bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:flex dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex h-16 items-center border-b border-zinc-200 px-5 dark:border-zinc-800">
           <BrandLogo />
         </div>
@@ -119,7 +119,7 @@ export function AppLayout() {
             className="fixed inset-0 bg-zinc-950/60 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-zinc-200 bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex h-16 items-center justify-between border-b border-zinc-200 px-5 dark:border-zinc-800">
               <BrandLogo />
               <button
@@ -149,8 +149,8 @@ export function AppLayout() {
       )}
 
       {/* Main Content Shell */}
-      <div className="flex min-h-screen flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-zinc-200 bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8 dark:border-zinc-800 dark:bg-zinc-900/85">
+      <div className="flex min-h-screen flex-col pb-[env(safe-area-inset-bottom)] lg:pl-64">
+        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between border-b border-zinc-200 bg-white/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:px-6 lg:px-8 dark:border-zinc-800 dark:bg-zinc-900/85">
           <div className="flex items-center gap-3">
             <button
               type="button"
