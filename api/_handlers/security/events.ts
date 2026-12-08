@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getAdminDb, HttpError, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
-import { assertPostMethod, sendErrorResponse } from '../_lib/http.js';
+import { getAdminDb, HttpError, verifyDirectorRequest } from '../../_lib/firebaseAdmin.js';
+import { assertPostMethod, sendErrorResponse } from '../../_lib/http.js';
 
 interface SecurityEventBody {
   type?: unknown;

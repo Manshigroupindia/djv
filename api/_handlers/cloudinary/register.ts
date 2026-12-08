@@ -1,17 +1,18 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { HttpError, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
-import { assertPostMethod, sendErrorResponse } from '../_lib/http.js';
-import { handlePrivateUploadSignature } from '../_lib/privateVault.js';
-import { handlePublicUploadSignature } from '../_lib/publicGallery.js';
+import { HttpError, verifyDirectorRequest } from '../../_lib/firebaseAdmin.js';
+import { assertPostMethod, sendErrorResponse } from '../../_lib/http.js';
+import { handlePrivateRegisterMedia } from '../../_lib/privateVault.js';
+import { handlePublicRegisterMedia } from '../../_lib/publicGallery.js';
 
-interface UploadSignatureBody {
+interface RegisterMediaBody {
   visibility?: unknown;
   mediaType?: unknown;
   accountKey?: unknown;
   folderId?: unknown;
-  fileName?: unknown;
+  originalName?: unknown;
+  cloudinaryPublicId?: unknown;
   fileSize?: unknown;
-  mimeType?: unknown;
+  format?: unknown;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
@@ -19,21 +20,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   try {
     const session = await verifyDirectorRequest(req);
-    const body = (req.body || {}) as UploadSignatureBody;
+    const body = (req.body || {}) as RegisterMediaBody;
 
     if (body.visibility === 'public') {
-      const result = await handlePublicUploadSignature(body);
-      res.status(200).json(result);
+      const result = await handlePublicRegisterMedia(body);
+      res.status(201).json(result);
       return;
     }
 
     if (body.visibility === 'private') {
-      const result = await handlePrivateUploadSignature({
+      const result = await handlePrivateRegisterMedia({
         req,
         uid: session.uid,
         body,
       });
-      res.status(200).json(result);
+      res.status(201).json(result);
       return;
     }
 

@@ -104,8 +104,22 @@ export function localVercelApiPlugin(): Plugin {
           return;
         }
 
-        const candidateTs = path.resolve(rootDir, 'api', `${relativeApiPath}.ts`);
-        if (!candidateTs.startsWith(path.resolve(rootDir, 'api')) || !fs.existsSync(candidateTs)) {
+        const apiRoot = path.resolve(rootDir, 'api');
+        let candidateTs = path.resolve(apiRoot, `${relativeApiPath}.ts`);
+        let routeParam: string | null = null;
+
+        if (!candidateTs.startsWith(apiRoot) || !fs.existsSync(candidateTs)) {
+          const segments = relativeApiPath.split('/').filter(Boolean);
+          if (segments.length === 2) {
+            const routerTs = path.resolve(apiRoot, `${segments[0]}.ts`);
+            if (routerTs.startsWith(apiRoot) && fs.existsSync(routerTs)) {
+              candidateTs = routerTs;
+              routeParam = segments[1];
+            }
+          }
+        }
+
+        if (!candidateTs.startsWith(apiRoot) || !fs.existsSync(candidateTs)) {
           res.statusCode = 404;
           res.setHeader('Content-Type', 'application/json');
           res.end(JSON.stringify({ error: `API endpoint not found: ${urlObj.pathname}` }));
@@ -124,6 +138,9 @@ export function localVercelApiPlugin(): Plugin {
           const body =
             req.method === 'GET' || req.method === 'HEAD' ? undefined : await readJsonBody(req);
           const query = parseQuery(urlObj);
+          if (routeParam && !query.route) {
+            query.route = routeParam;
+          }
 
           const vercelReq = Object.assign(req, { query, body });
           res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');

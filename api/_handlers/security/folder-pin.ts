@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { getAdminDb, HttpError, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
+import { getAdminDb, HttpError, verifyDirectorRequest } from '../../_lib/firebaseAdmin.js';
 import {
   assertEpochCurrent,
   getVaultSessionEpoch,
@@ -8,13 +8,13 @@ import {
   issueFolderAccessToken,
   verifyPinScrypt,
   verifyVaultSessionHeader,
-} from '../_lib/vaultSession.js';
+} from '../../_lib/vaultSession.js';
 import {
   assertPostMethod,
   parseRequestBody,
   sendErrorResponse,
   sendJson,
-} from '../_lib/http.js';
+} from '../../_lib/http.js';
 
 type FolderPinBody = {
   action?: unknown;

@@ -225,7 +225,7 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
     process.env.PUBLIC_PHOTOS_API_SECRET = 'super_secret_do_not_leak';
     process.env.CLOUDINARY_PUBLIC_PHOTOS_API_SECRET = 'super_secret_do_not_leak';
 
-    const { default: healthHandler } = await import('../api/cloudinary/health.js');
+    const { default: healthHandler } = await import('../api/_handlers/cloudinary/health.js');
     const { res, state } = createMockRes();
     await healthHandler({ method: 'GET' } as VercelRequest, res);
 
@@ -242,10 +242,10 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
 
   it('rejects unauthenticated requests across all protected endpoints', async () => {
     const endpoints = [
-      '../api/cloudinary/upload-signature.js',
-      '../api/cloudinary/register.js',
-      '../api/cloudinary/private-access.js',
-      '../api/cloudinary/delete.js',
+      '../api/_handlers/cloudinary/upload-signature.js',
+      '../api/_handlers/cloudinary/register.js',
+      '../api/_handlers/cloudinary/private-access.js',
+      '../api/_handlers/cloudinary/delete.js',
     ];
 
     for (const ep of endpoints) {
@@ -257,7 +257,7 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
       expect(state.statusCode).toBe(401);
     }
 
-    const { default: usageHandler } = await import('../api/cloudinary/usage.js');
+    const { default: usageHandler } = await import('../api/_handlers/cloudinary/usage.js');
     const { res, state } = createMockRes();
     await usageHandler({ method: 'GET', headers: {} } as VercelRequest, res);
     expect(state.statusCode).toBe(401);
@@ -284,7 +284,7 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
       getFirestore: () => ({}),
     }));
 
-    const { default: privateAccessHandler } = await import('../api/cloudinary/private-access.js');
+    const { default: privateAccessHandler } = await import('../api/_handlers/cloudinary/private-access.js');
     const { res, state } = createMockRes();
     await privateAccessHandler(
       {
@@ -319,7 +319,7 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
       };
     });
 
-    const { default: signHandler } = await import('../api/cloudinary/upload-signature.js');
+    const { default: signHandler } = await import('../api/_handlers/cloudinary/upload-signature.js');
 
     // Without X-Vault-Session -> 403
     const unverifiedRes = createMockRes();
@@ -409,7 +409,7 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
       },
     }));
 
-    const { default: deleteHandler } = await import('../api/cloudinary/delete.js');
+    const { default: deleteHandler } = await import('../api/_handlers/cloudinary/delete.js');
     const { res, state } = createMockRes();
     await deleteHandler(
       {
@@ -452,7 +452,7 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
       };
     });
 
-    const { default: signHandler } = await import('../api/cloudinary/upload-signature.js');
+    const { default: signHandler } = await import('../api/_handlers/cloudinary/upload-signature.js');
 
     const photoRes = createMockRes();
     await signHandler(
@@ -547,7 +547,7 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
       };
     });
 
-    const { default: registerHandler } = await import('../api/cloudinary/register.js');
+    const { default: registerHandler } = await import('../api/_handlers/cloudinary/register.js');
     const regRes = createMockRes();
     await registerHandler(
       {
@@ -599,7 +599,7 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
     process.env.PRIVATE_PHOTOS_API_SECRET = 'priv_photo_secret_test';
     process.env.PRIVATE_VIDEOS_API_SECRET = 'priv_video_secret_test';
 
-    const { default: healthHandler } = await import('../api/cloudinary/health.js');
+    const { default: healthHandler } = await import('../api/_handlers/cloudinary/health.js');
     const healthRes = createMockRes();
     await healthHandler({ method: 'GET' } as VercelRequest, healthRes.res);
     const healthBody = healthRes.state.body as {
@@ -629,7 +629,7 @@ describe('Phase 2 Serverless Endpoints Security, Routing & Deletion', () => {
       };
     });
 
-    const { default: signHandler } = await import('../api/cloudinary/upload-signature.js');
+    const { default: signHandler } = await import('../api/_handlers/cloudinary/upload-signature.js');
     const badRoute = createMockRes();
     await signHandler(
       {

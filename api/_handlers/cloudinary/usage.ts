@@ -1,13 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getAdminDb, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
+import { getAdminDb, verifyDirectorRequest } from '../../_lib/firebaseAdmin.js';
 import {
   fetchCloudinaryAccountUsage,
   getServerCloudinaryAccounts,
   maskApiKey,
   type CloudinaryAccountKey,
-} from '../_lib/cloudinaryAccounts.js';
-import { assertGetMethod, sendErrorResponse, sendJson } from '../_lib/http.js';
+} from '../../_lib/cloudinaryAccounts.js';
+import { assertGetMethod, sendErrorResponse, sendJson } from '../../_lib/http.js';
 
 function extractErrorMessage(err: unknown): string {
   if (err instanceof Error && err.message) return err.message;

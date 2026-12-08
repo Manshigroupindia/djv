@@ -1,15 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getAdminDb, HttpError, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
+import { getAdminDb, HttpError, verifyDirectorRequest } from '../../_lib/firebaseAdmin.js';
 import {
   generateShortLivedPrivateUrls,
   getServerCloudinaryAccounts,
-} from '../_lib/cloudinaryAccounts.js';
+} from '../../_lib/cloudinaryAccounts.js';
 import {
   assertEpochCurrent,
   verifyFolderAccessIfProtected,
   verifyVaultSessionHeader,
-} from '../_lib/vaultSession.js';
-import { assertPostMethod, sendErrorResponse } from '../_lib/http.js';
+} from '../../_lib/vaultSession.js';
+import { assertPostMethod, sendErrorResponse } from '../../_lib/http.js';
 
 interface PrivateAccessBody {
   mediaId?: unknown;

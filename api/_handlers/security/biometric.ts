@@ -10,13 +10,13 @@ import {
   generateRandomizedChallenges,
   validateDescriptorMatrix,
   type EncryptedDescriptorBlob,
-} from '../_lib/biometricCrypto.js';
-import { getAdminDb, HttpError, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
+} from '../../_lib/biometricCrypto.js';
+import { getAdminDb, HttpError, verifyDirectorRequest } from '../../_lib/firebaseAdmin.js';
 import {
   assertPostMethod,
   parseRequestBody,
   sendErrorResponse,
-} from '../_lib/http.js';
+} from '../../_lib/http.js';
 import {
   assertEpochCurrent,
   bumpVaultSessionEpoch,
@@ -27,7 +27,7 @@ import {
   verifyBiometricChallengeToken,
   verifyPinProofHeader,
   verifyVaultSessionHeader,
-} from '../_lib/vaultSession.js';
+} from '../../_lib/vaultSession.js';
 
 type BiometricRequestBody = {
   action?: unknown;

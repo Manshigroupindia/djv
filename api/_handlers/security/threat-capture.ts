@@ -1,12 +1,12 @@
 import { v2 as cloudinary } from 'cloudinary';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getAdminDb, HttpError, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
+import { getAdminDb, HttpError, verifyDirectorRequest } from '../../_lib/firebaseAdmin.js';
 import {
   assertAccountHasSecret,
   getServerCloudinaryAccounts,
-} from '../_lib/cloudinaryAccounts.js';
-import { assertPostMethod, sendErrorResponse } from '../_lib/http.js';
+} from '../../_lib/cloudinaryAccounts.js';
+import { assertPostMethod, sendErrorResponse } from '../../_lib/http.js';
 
 interface ThreatCaptureBody {
   frameBase64?: unknown;

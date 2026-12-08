@@ -2,13 +2,13 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   getConfiguredDirectorUid,
   isFirebaseAdminConfigured,
-} from '../_lib/firebaseAdmin.js';
+} from '../../_lib/firebaseAdmin.js';
 import {
   getServerCloudinaryAccounts,
   maskApiKey,
   type CloudinaryAccountKey,
-} from '../_lib/cloudinaryAccounts.js';
-import { assertGetMethod, sendErrorResponse, sendJson } from '../_lib/http.js';
+} from '../../_lib/cloudinaryAccounts.js';
+import { assertGetMethod, sendErrorResponse, sendJson } from '../../_lib/http.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   try {

@@ -7,7 +7,7 @@ import {
   HttpError,
   isFirebaseAdminConfigured,
   verifyDirectorRequest,
-} from '../_lib/firebaseAdmin.js';
+} from '../../_lib/firebaseAdmin.js';
 import {
   bumpVaultSessionEpoch,
   getVaultSessionEpoch,
@@ -15,13 +15,13 @@ import {
   hashPinScrypt,
   issuePinProofToken,
   verifyPinScrypt,
-} from '../_lib/vaultSession.js';
+} from '../../_lib/vaultSession.js';
 import {
   assertPostMethod,
   parseRequestBody,
   sendErrorResponse,
   sendJson,
-} from '../_lib/http.js';
+} from '../../_lib/http.js';
 
 type PinRequestBody = {
   action?: unknown;

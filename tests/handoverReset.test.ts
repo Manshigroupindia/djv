@@ -484,8 +484,8 @@ describe('First-Time Director Handover Reset Utility', () => {
       };
     });
 
-    const { default: pinHandler } = await import('../api/security/pin.js');
-    const { default: bioHandler } = await import('../api/security/biometric.js');
+    const { default: pinHandler } = await import('../api/_handlers/security/pin.js');
+    const { default: bioHandler } = await import('../api/_handlers/security/biometric.js');
     const { default: privateMediaHandler } = await import('../api/private/media.js');
 
     // Old vault session is rejected after epoch bump

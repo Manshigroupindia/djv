@@ -2,6 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/cloudinary/:route",
+      "destination": "/api/cloudinary?route=:route"
+    },
+    {
+      "source": "/api/security/:route",
+      "destination": "/api/security?route=:route"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

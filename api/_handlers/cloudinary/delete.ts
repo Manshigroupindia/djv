@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { HttpError, verifyDirectorRequest } from '../_lib/firebaseAdmin.js';
-import { assertPostMethod, sendErrorResponse } from '../_lib/http.js';
-import { handlePrivateDeleteMedia } from '../_lib/privateVault.js';
-import { handlePublicDeleteMedia } from '../_lib/publicGallery.js';
+import { HttpError, verifyDirectorRequest } from '../../_lib/firebaseAdmin.js';
+import { assertPostMethod, sendErrorResponse } from '../../_lib/http.js';
+import { handlePrivateDeleteMedia } from '../../_lib/privateVault.js';
+import { handlePublicDeleteMedia } from '../../_lib/publicGallery.js';
 
 interface DeleteMediaBody {
   mediaId?: unknown;

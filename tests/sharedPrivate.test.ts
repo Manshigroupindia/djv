@@ -603,7 +603,7 @@ describe('Shared Private PIN-Only Security, Folder Isolation & Cloudinary', () =
 
     const { default: sharedPrivateHandler } = await import('../api/shared-private.js');
     const { default: privateMediaHandler } = await import('../api/private/media.js');
-    const { default: privateAccessHandler } = await import('../api/cloudinary/private-access.js');
+    const { default: privateAccessHandler } = await import('../api/_handlers/cloudinary/private-access.js');
     const { issueSharedPrivateMasterToken, issueSharedPrivateFolderToken } = await import(
       '../api/_lib/sharedPrivateSession.js'
     );

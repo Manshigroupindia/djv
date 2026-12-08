@@ -151,11 +151,11 @@ describe('Backend Vault Session, PIN, Biometric & Access Control', () => {
 
   it('rejects unauthenticated requests on all security & private media endpoints', async () => {
     const postEndpoints = [
-      '../api/security/pin.js',
-      '../api/security/folder-pin.js',
-      '../api/security/biometric.js',
-      '../api/security/threat-capture.js',
-      '../api/security/events.js',
+      '../api/_handlers/security/pin.js',
+      '../api/_handlers/security/folder-pin.js',
+      '../api/_handlers/security/biometric.js',
+      '../api/_handlers/security/threat-capture.js',
+      '../api/_handlers/security/events.js',
     ];
     for (const ep of postEndpoints) {
       const mod = (await import(ep)) as {
@@ -310,7 +310,7 @@ describe('Backend Vault Session, PIN, Biometric & Access Control', () => {
       };
     });
 
-    const { default: bioHandler } = await import('../api/security/biometric.js');
+    const { default: bioHandler } = await import('../api/_handlers/security/biometric.js');
     const rawRes = createMockRes();
     await bioHandler(
       {
@@ -354,7 +354,7 @@ describe('Backend Vault Session, PIN, Biometric & Access Control', () => {
       };
     });
 
-    const { default: eventsHandler } = await import('../api/security/events.js');
+    const { default: eventsHandler } = await import('../api/_handlers/security/events.js');
     const { res, state } = createMockRes();
     await eventsHandler(
       {
@@ -425,7 +425,7 @@ describe('Backend Vault Session, PIN, Biometric & Access Control', () => {
       };
     });
 
-    const { default: folderPinHandler } = await import('../api/security/folder-pin.js');
+    const { default: folderPinHandler } = await import('../api/_handlers/security/folder-pin.js');
 
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const r = createMockRes();
@@ -511,8 +511,8 @@ describe('Backend Vault Session, PIN, Biometric & Access Control', () => {
       };
     });
 
-    const { default: pinHandler } = await import('../api/security/pin.js');
-    const { default: bioHandler } = await import('../api/security/biometric.js');
+    const { default: pinHandler } = await import('../api/_handlers/security/pin.js');
+    const { default: bioHandler } = await import('../api/_handlers/security/biometric.js');
     const { default: privateMediaHandler } = await import('../api/private/media.js');
 
     // 1. Setup PIN & verify wrong PIN fails
@@ -817,7 +817,7 @@ describe('Backend Vault Session, PIN, Biometric & Access Control', () => {
       };
     });
 
-    const { default: pinHandler } = await import('../api/security/pin.js');
+    const { default: pinHandler } = await import('../api/_handlers/security/pin.js');
     const rawHeaders: Record<string, string> = {};
     let endedBody = '';
     const rawRes = {
