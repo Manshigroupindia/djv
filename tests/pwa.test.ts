@@ -98,6 +98,8 @@ describe('Service Worker Private Vault Security & Cache Policy', () => {
       '/api/cloudinary/usage',
       '/private',
       '/private/folder-123',
+      '/shared-private',
+      '/shared-private/folder-456',
       '/security',
       '/storage',
       '/settings',

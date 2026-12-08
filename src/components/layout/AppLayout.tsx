@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Globe,
   HardDrive,
+  KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -28,6 +29,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/overview', label: 'Overview', icon: LayoutDashboard },
   { to: '/private', label: 'Private', icon: Lock },
+  { to: '/shared-private', label: 'Shared Private', icon: KeyRound },
   { to: '/public', label: 'Public', icon: Globe },
   { to: '/storage', label: 'Storage Details', icon: HardDrive },
   { to: '/security', label: 'Security & Threats', icon: ShieldAlert },

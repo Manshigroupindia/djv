@@ -3,14 +3,18 @@ import { Toaster } from 'sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { PwaProvider } from '@/contexts/PwaContext';
+import { SharedPrivateProvider } from '@/contexts/SharedPrivateContext';
 import { VaultSecurityProvider } from '@/contexts/VaultSecurityContext';
 import { PwaOverlay } from '@/components/pwa/PwaOverlay';
+import { SharedPrivateLayout } from '@/components/shared-private/SharedPrivateLayout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { LoginPage } from '@/pages/LoginPage';
 import { OverviewPage } from '@/pages/OverviewPage';
 import { PrivateVaultPage } from '@/pages/PrivateVaultPage';
 import { PrivateFolderDetailPage } from '@/pages/PrivateFolderDetailPage';
+import { SharedPrivatePage } from '@/pages/SharedPrivatePage';
+import { SharedPrivateFolderDetailPage } from '@/pages/SharedPrivateFolderDetailPage';
 import { PublicGalleryPage } from '@/pages/PublicGalleryPage';
 import { PublicFolderDetailPage } from '@/pages/PublicFolderDetailPage';
 import { PublicSharePage } from '@/pages/PublicSharePage';
@@ -32,6 +36,12 @@ function AppRoutes() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/share/media/:mediaId" element={<PublicSharePage />} />
           <Route path="/share/folder/:folderId" element={<PublicSharePage />} />
+
+          {/* Isolated PIN-only Shared Private section (no Director Firebase auth required) */}
+          <Route element={<SharedPrivateLayout />}>
+            <Route path="/shared-private" element={<SharedPrivatePage />} />
+            <Route path="/shared-private/:folderId" element={<SharedPrivateFolderDetailPage />} />
+          </Route>
 
           {/* Protected Director routes */}
           <Route
@@ -64,9 +74,11 @@ export function App() {
     <ThemeProvider>
       <AuthProvider>
         <VaultSecurityProvider>
-          <PwaProvider>
-            <AppRoutes />
-          </PwaProvider>
+          <SharedPrivateProvider>
+            <PwaProvider>
+              <AppRoutes />
+            </PwaProvider>
+          </SharedPrivateProvider>
         </VaultSecurityProvider>
       </AuthProvider>
     </ThemeProvider>

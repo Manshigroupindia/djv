@@ -269,5 +269,30 @@
           && request.resource.data.updatedAt == request.time;
         allow delete: if false;
       }
+
+      // -------------------------------------------------------------------------
+      // Shared Private Vault Collections (Isolated, 100% Server-Mediated ONLY)
+      // Denies all direct browser reads and writes (authenticated or anonymous).
+      // All access routes strictly through /api/shared-private via Admin SDK.
+      // -------------------------------------------------------------------------
+      match /sharedPrivateSecurity/{docId} {
+        allow read, write: if false;
+      }
+
+      match /sharedPrivateFolderSecrets/{secretId} {
+        allow read, write: if false;
+      }
+
+      match /sharedPrivateFolders/{folderId} {
+        allow read, write: if false;
+      }
+
+      match /sharedPrivateMedia/{mediaId} {
+        allow read, write: if false;
+      }
+
+      match /sharedPrivateSecurityEvents/{eventId} {
+        allow read, write: if false;
+      }
     }
   }

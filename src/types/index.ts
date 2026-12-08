@@ -150,3 +150,55 @@ export interface OverviewMetrics {
   recentSecurityEventsCount: number;
   openThreatsCount: number;
 }
+
+export interface SharedPrivateFolder {
+  id: string;
+  name: string;
+  hasPin: boolean;
+  failedAttempts: number;
+  lockUntilMs: number | null;
+  mediaCount: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface SharedPrivateMediaItem {
+  id: string;
+  folderId: string | null;
+  type: MediaType;
+  visibility: 'shared_private';
+  originalName: string;
+  resourceType: MediaType;
+  cloudinaryPublicId: string;
+  cloudinaryAccount: 'shared_private_photos' | 'shared_private_videos';
+  publicUrl: null;
+  thumbnailUrl: string | null;
+  createdAt: string | null;
+  fileSize: number;
+  format: string;
+  width?: number;
+  height?: number;
+  duration?: number;
+}
+
+export interface SharedPrivateStatus {
+  pinConfigured: boolean;
+  locked: boolean;
+  lockedUntilMs: number | null;
+  remainingAttempts: number;
+  cloudinary: {
+    photosConfigured: boolean;
+    videosConfigured: boolean;
+    allConfigured: boolean;
+  };
+}
+
+export interface SharedPrivateSecurityEvent {
+  id: string;
+  type: string;
+  details: string;
+  folderId: string | null;
+  folderName: string | null;
+  timestamp: string | null;
+  userAgent: string | null;
+}

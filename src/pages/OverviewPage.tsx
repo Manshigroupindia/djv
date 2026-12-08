@@ -9,6 +9,7 @@ import {
   Globe,
   HardDrive,
   Image as ImageIcon,
+  KeyRound,
   Lock,
   ShieldAlert,
   UploadCloud,
@@ -114,6 +115,13 @@ export function OverviewPage() {
           >
             <Lock className="h-3.5 w-3.5" />
             Open Private Vault
+          </Link>
+          <Link
+            to="/shared-private"
+            className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            Shared Private
           </Link>
           <Link
             to="/public"

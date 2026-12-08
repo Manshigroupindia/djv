@@ -8,6 +8,7 @@ export const OFFLINE_FALLBACK_URL = '/offline.html';
 export const NEVER_CACHE_PATH_PREFIXES = [
   '/api',
   '/private',
+  '/shared-private',
   '/security',
   '/storage',
   '/settings',

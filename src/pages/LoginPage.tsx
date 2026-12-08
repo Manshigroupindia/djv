@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -222,6 +222,16 @@ export function LoginPage() {
                   {submitting ? 'Authenticating...' : 'Sign In'}
                 </button>
               </form>
+
+              <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                <Link
+                  to="/shared-private"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Open Shared Private (PIN Only)
+                </Link>
+              </div>
             </>
           ) : (
             <>

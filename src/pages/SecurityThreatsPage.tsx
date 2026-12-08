@@ -17,7 +17,13 @@ import {
   listSecurityEvents,
   updateSecurityEventStatus,
 } from '@/lib/firestore';
-import type { SecurityEvent, SecurityEventStatus, SecurityEventType } from '@/types';
+import { fetchSharedPrivateSecurityEvents } from '@/services/sharedPrivate';
+import type {
+  SecurityEvent,
+  SecurityEventStatus,
+  SecurityEventType,
+  SharedPrivateSecurityEvent,
+} from '@/types';
 
 const TYPE_LABELS: Record<SecurityEventType, string> = {
   incorrect_pin: 'Incorrect Vault PIN',
@@ -30,15 +36,21 @@ const TYPE_LABELS: Record<SecurityEventType, string> = {
 };
 
 export function SecurityThreatsPage() {
+  const [activeTab, setActiveTab] = useState<'private' | 'shared_private'>('private');
   const [events, setEvents] = useState<SecurityEvent[]>([]);
+  const [sharedEvents, setSharedEvents] = useState<SharedPrivateSecurityEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>('all');
 
   const loadEvents = async () => {
     setLoading(true);
     try {
-      const list = await listSecurityEvents(150);
-      setEvents(list);
+      const [privList, sharedList] = await Promise.all([
+        listSecurityEvents(150),
+        fetchSharedPrivateSecurityEvents().catch(() => []),
+      ]);
+      setEvents(privList);
+      setSharedEvents(sharedList);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to load security events.');
     } finally {
@@ -104,6 +116,71 @@ export function SecurityThreatsPage() {
         </div>
       </div>
 
+      {/* Section Switcher */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('private')}
+          className={`rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
+            activeTab === 'private'
+              ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+              : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+          }`}
+        >
+          Private Vault Events ({events.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('shared_private')}
+          className={`rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
+            activeTab === 'shared_private'
+              ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+              : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+          }`}
+        >
+          Shared Private Audit ({sharedEvents.length})
+        </button>
+      </div>
+
+      {activeTab === 'shared_private' ? (
+        <div className="space-y-3">
+          {loading ? (
+            <div className="space-y-4">
+              <CardSkeleton />
+              <CardSkeleton />
+            </div>
+          ) : sharedEvents.length === 0 ? (
+            <EmptyState
+              icon={<KeyRound className="h-6 w-6" />}
+              title="No Shared Private Audit Events Yet"
+              description="Shared Private PIN checks, folder lockouts, folder actions, and media events will appear here."
+            />
+          ) : (
+            sharedEvents.map((ev) => (
+              <div
+                key={ev.id}
+                className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    {ev.type.replace(/_/g, ' ')}
+                  </span>
+                  {ev.folderName && (
+                    <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                      Folder: {ev.folderName}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs text-zinc-600 dark:text-zinc-400">{ev.details}</p>
+                <p className="mt-2 font-mono text-[11px] text-zinc-400">
+                  {formatFirestoreDate(ev.timestamp)}
+                </p>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
+        <>
       {/* Summary Counters */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
@@ -245,6 +322,8 @@ export function SecurityThreatsPage() {
             </div>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );
